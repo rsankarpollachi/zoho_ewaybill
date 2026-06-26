@@ -1,0 +1,15 @@
+[
+ {
+  "access_token": null,
+  "api_base_url": "https://www.zohoapis.in",
+  "authorization_code": null,
+  "client_id": "dummy",
+  "client_secret": "dummy",
+  "docstatus": 0,
+  "doctype": "Zoho Books Settings",
+  "modified": "2026-06-26 00:00:00",
+  "name": "Zoho Books Settings",
+  "organization_id": "dummy",
+  "refresh_token": null
+ }
+]
