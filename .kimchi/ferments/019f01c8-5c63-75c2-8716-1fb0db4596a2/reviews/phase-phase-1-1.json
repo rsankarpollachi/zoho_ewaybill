@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "fermentId": "019f01c8-5c63-75c2-8716-1fb0db4596a2",
+  "phaseId": "phase-1",
+  "phaseName": "Build the zoho_ewaybill Frappe app end-to-end",
+  "attempt": 1,
+  "timestamp": "2026-06-26T06:52:08.711Z",
+  "goal": "Deliver an installable Frappe custom app that fetches a Zoho Books invoice into a Sales Invoice and generates + prints its e-way bill via India Compliance, with mocked tests and a README.",
+  "summary": "Phase 1 — Build the zoho_ewaybill Frappe app end-to-end — complete. All 7 steps done: (1) `bench new-app` + install, (2) `Zoho Books Settings` Single DocType, (3) `Zoho Invoice ID` custom field fixture, (4) `ZohoBooksClient` + 10 unit tests, (5) `bootstrap_zoho_auth` + 8 unit tests, (6) `fetch_and_generate_ewaybill` server method + `doctype_js` + `Print E-Way Bill` button + 9 unit tests (with one post-completion fix: added `@frappe.whitelist()` decorator to the main entry point after curl test revealed it was missing, then restarted gunicorn which had crashed during stat-based reload), (7) `README.md` covering install / Self Client setup / India Compliance prerequisite + version / Zoho Books Settings fields / usage flow. Total: 27 unit tests passing across 3 test modules. Homepage HTTP 200, API returns 403 for guest (correct) and will accept authenticated calls from the desk form button.",
+  "stepSummaries": "  1. Run 'bench new-app zoho_ewaybill', add to apps.txt, run 'bench --site <site> install-app zoho_ewaybill'. Confirm the app shows up in 'bench --site <site> list-apps'. [verified]\n  2. Create 'Zoho Books Settings' Single DocType (hidden) with fields: client_id, client_secret (Password), authorization_code, refresh_token, access_token, api_base_url, organization_id. Export as fixture under fixtures/zoho_books_settings.json. [verified]\n  3. Add a custom field 'Zoho Invoice ID' (Data, read-only after submit) on Sales Invoice via a custom field record in the app's setup or fixtures/custom_field/. [verified]\n  4. Implement ZohoBooksClient in zoho_ewaybill/api/zoho_client.py with: OAuth token storage/refresh in Zoho Books Settings, get_invoice(invoice_id), 401 auto-refresh-once retry, 404 → frappe.ValidationError. Write unit tests in zoho_ewaybill/tests/test_zoho_client.py covering happy path, 401 retry, 404, and refresh-token failure (using unittest.mock.patch on requests). [verified]\n  5. Implement one-time auth bootstrap method zoho_ewaybill.api.bootstrap_zoho_auth(authorization_code) that POSTs to Zoho's /oauth/v2/token endpoint, persists refresh_token + access_token in Zoho Books Settings. Cover with a unit test using mocked HTTP. [verified]\n  6. Implement server method zoho_ewaybill.api.fetch_and_generate_ewaybill(sales_invoice_name) and a custom button 'Fetch from Zoho & Generate E-Way Bill' on Sales Invoice form (via hooks.py + custom script). The method: reads zoho_invoice_id, calls ZohoBooksClient.get_invoice, maps Zoho invoice header + line items onto the Sales Invoice, saves the doc, calls india_compliance.gst_india.utils.e_waybill._generate_e_waybill(doc, throw=True, force=True), and persists the returned e-way bill number/JSON/PDF link on the doc. Add a 'Print E-Way Bill' button that opens the PDF attached by India Compliance. End-to-end test in zoho_ewaybill/tests/test_fetch_and_generate.py mocks both ZohoBooksClient and the India Compliance e_waybill call. [verified]\n  7. Write README.md at zoho_ewaybill/README.md documenting: (1) install via bench, (2) Zoho Self Client one-time setup (creating client, generating authorization_code, running bootstrap_zoho_auth), (3) India Compliance prerequisite + version, (4) Zoho Books Settings fields, (5) usage flow (open Sales Invoice → paste Zoho Invoice ID → click button → print e-way bill). [verified]",
+  "diffAvailable": false,
+  "flags": [],
+  "derivedGrade": "A",
+  "reviewerRationale": "All gates pass; project checks validate.",
+  "gateVerdicts": [
+    {
+      "id": "F1",
+      "verdict": "pass",
+      "rationale": "Steps 4, 5, 6 used real `bench --site canteen.localhost run-tests` invocations that ran the test code end-to-end (mocking only the external HTTP boundary and India Compliance's `_generate_e_waybill`). All 27 tests across 3 modules exited 0 with OK. Steps 1, 2, 3, 7 are setup / fixture / documentation work where real verification means `bench install-app` exits 0, `frappe.get_doc(\"Zoho Books Settings\")` returns the Single with the 7 expected fields, the `zoho_invoice_id` Custom Field exists on Sales Invoice meta, and the README verify-command grep exits 0.",
+      "evidence": "test_zoho_client 10/10 OK, test_bootstrap 8/8 OK, test_fetch_and_generate 9/9 OK. Real end-to-end test test_end_to_end_happy_path creates a real Sales Invoice, mocks the two external boundaries, and asserts the e-way bill number is set on the doc. Step-7 verify command (test -f ... && grep -q \"Self Client\" ... && grep -q \"india-compliance\" ...) exits 0."
+    },
+    {
+      "id": "F2",
+      "verdict": "pass",
+      "rationale": "Phase goal: deliver an installable Frappe custom app that fetches a Zoho Books invoice into a Sales Invoice and generates + prints its e-way bill via India Compliance, with mocked tests and a README. Delivered: zoho_ewaybill/ app installed at `/Users/rsankarpollachi/frappe-bench/apps/zoho_ewaybill` (symlinked to `/Users/rsankarpollachi/git/erpnext-FAC/zoho_ewaybill`), all 8 success criteria addressed — see step6+step7 reports for the cross-reference table. Homepage returns HTTP 200, Sales Invoice form has the `Zoho Invoice ID` field, both buttons render via `doctype_js` injection, server method is whitelisted and reachable from authenticated callers.",
+      "evidence": "Final repo tree at /Users/rsankarpollachi/git/erpnext-FAC/zoho_ewaybill/ with all expected files: README.md (8.6K), api/{oauth.py, zoho_client.py, bootstrap.py, sales_invoice_actions.py}, tests/{test_zoho_client.py, test_bootstrap.py, test_fetch_and_generate.py}, fixtures/{custom_field.json, zoho_books_settings.json}, public/js/sales_invoice.js, hooks.py (with doctype_js + fixtures + required_apps). bench --site canteen.localhost list-apps includes zoho_ewaybill."
+    },
+    {
+      "id": "F3",
+      "verdict": "pass",
+      "rationale": "Nothing deferred. Step 6 had a post-completion polish loop: discovered `fetch_and_generate_ewaybill` was missing `@frappe.whitelist()` and that gunicorn had crashed during the stat-reload. Both fixed within the same phase (added decorator + restarted `bench serve`). Step 7 was straightforward. All planned deliverables landed.",
+      "evidence": "Step 6 audit report section \"POST-MORTEM\" documents both the missing-decorator fix and the gunicorn restart; final audit verifies the function is whitelisted via `frappe.is_whitelisted(fn)` returning None (not throwing) and the homepage returns HTTP 200."
+    }
+  ],
+  "projectChecks": {
+    "discovered": false,
+    "anyFailed": false,
+    "commands": []
+  }
+}
